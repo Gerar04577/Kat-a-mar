@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calcul du courant sur le cercle</title>
+<!-- Calcul du courant sur le cercle — v1.0 : reprise de l'animation faite en conversation
+     (5 formules, données en grand, formules en rouge, bateau et triangle). -->
+<style>:root{--bg:#f2f5f9;--card:#fff;--ink:#14213d;--mute:#5b6577;--line:#d9dee7;--accent:#0b5c8a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f141c;--card:#18202c;--ink:#e8edf5;--mute:#9aa6b8;--line:#2a3442;--accent:#5fb0e8}}
+:root[data-theme="dark"]{--bg:#0f141c;--card:#18202c;--ink:#e8edf5;--mute:#9aa6b8;--line:#2a3442;--accent:#5fb0e8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;padding:0 16px 40px}
+.back{position:sticky;top:0;z-index:50;display:flex;align-items:center;min-height:44px;margin:0 -16px;padding:calc(env(safe-area-inset-top,0px) + 6px) 16px 6px;background:var(--bg);color:var(--accent);font-weight:700;text-decoration:none;border-bottom:1px solid var(--line)}
+.w{max-width:680px;margin:0 auto}.v{font-size:12px;color:var(--mute);margin-top:12px}
+h1{font-size:23px;margin:4px 0 8px}h2{font-size:19px;margin:18px 0 6px}
+:root{--border:#d9dee7;--border-strong:#aab4c3;--text-primary:#14213d;--text-secondary:#5b6577;--text-danger:#b42318;--text-success:#1e6b3a;--bg-warning:#fff3cd;--bg-neutral:#eef1f5;--bg-danger:#fdecea;--bg-info:#e6f1fb;--bg-success:#e7f5ec;--surface-2:#fff;--radius:8px;--font-mono:ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--border:#2a3442;--border-strong:#475569;--text-primary:#e8edf5;--text-secondary:#9aa6b8;--text-danger:#ff8a80;--text-success:#81c784;--bg-warning:#3a3010;--bg-neutral:#1f2937;--bg-danger:#3b1515;--bg-info:#13263a;--bg-success:#14301f;--surface-2:#18202c}}
+:root[data-theme="dark"]{--border:#2a3442;--border-strong:#475569;--text-primary:#e8edf5;--text-secondary:#9aa6b8;--text-danger:#ff8a80;--text-success:#81c784;--bg-warning:#3a3010;--bg-neutral:#1f2937;--bg-danger:#3b1515;--bg-info:#13263a;--bg-success:#14301f;--surface-2:#18202c}
+button{font:600 15px system-ui;min-height:44px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);cursor:pointer}
+input{font-size:16px;min-height:40px;border-radius:8px;border:1px solid var(--border);padding:4px 8px;background:var(--surface-2);color:var(--text-primary)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.box{border:0.5px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.ttl{font-size:13px;color:var(--text-secondary);margin-bottom:6px}
+.fi{font-size:15px;line-height:1.55;padding:3px 6px;border-radius:var(--radius);color:var(--text-primary)}
+.fi.on{background:var(--bg-warning);font-weight:500}
+.moto{font-size:14px;color:var(--text-primary);background:var(--bg-neutral);border-radius:var(--radius);padding:8px 10px;margin-top:8px;line-height:1.6}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tabs button{font-size:13px;padding:6px 2px}
+.tabs button.on{background:var(--text-primary);color:var(--surface-2);border-color:var(--text-primary)}
+.st{border:0.5px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:10px}
+.st h3{font-size:16px;margin:0 0 6px}
+.fx{font-size:20px;line-height:1.45;font-weight:500;color:var(--text-danger);background:var(--bg-danger);border-radius:var(--radius);padding:8px 10px;margin:4px 0 8px}
+.why{font-size:15px;line-height:1.6;color:var(--text-primary);background:var(--bg-info);border-radius:var(--radius);padding:8px 10px;margin:4px 0 8px}
+.use{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 8px}
+.use div{background:var(--bg-neutral);border-radius:var(--radius);padding:6px 10px;border-left:5px solid var(--k);border-top-left-radius:0;border-bottom-left-radius:0}
+.use small{display:block;font-size:12px;color:var(--text-secondary)}
+.use b{font-size:24px;font-weight:500;color:var(--text-primary)}
+.uh{font-size:13px;color:var(--text-secondary);margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:4px 6px;margin-bottom:6px}
+.chips span{font-size:12px;background:var(--bg-neutral);border-radius:6px;padding:2px 7px;color:var(--text-primary)}
+.chips span.r{background:var(--bg-success);color:var(--text-success)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--text-primary);margin:4px 0 6px}
+.lg span::before{content:"";display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--k)}
+.cal{font-family:var(--font-mono);font-size:16px;line-height:1.8;color:var(--text-primary)}
+.key{font-family:var(--font-mono);font-size:13px;background:var(--bg-neutral);border-radius:6px;padding:4px 8px;margin-top:4px;color:var(--text-secondary)}
+.mean{font-size:14px;margin-top:6px;color:var(--text-secondary)}
+.res{font-size:16px;font-weight:500;background:var(--bg-success);color:var(--text-success);border-radius:var(--radius);padding:8px 10px;margin-top:10px}
+.in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:13px;color:var(--text-secondary)}
+.in input{width:100%;box-sizing:border-box}
+.err{font-size:13px;color:var(--text-danger);margin-top:6px}
+</style></head><body><a class="back" href="./hauturier-divers-examen.html">‹ Retour</a><div class="w">
+<div class="v">Calcul du courant · version 1.0</div><h1>Calcul du courant sur le cercle</h1>
+
+<h2 class="sr-only">Calcul rapide du courant pour l'examen : 5 formules, chaque étape dessinée sur un cercle avec le rappel des données.</h2>
+<div class="box"><div class="ttl">Les 5 formules à apprendre · Casio en degrés</div><div id="fiche"></div>
+<div class="moto">Pour retenir : <b>Courant moins Route</b> → <b>COS</b> pour la vitesse, <b>SIN</b> pour le côté → on ajoute la vitesse → <b>TAN⁻¹</b> donne l'angle → <b>Pythagore</b> donne Vf.<br>Signe moins = vers bâbord ou freine. Signe plus = vers tribord ou pousse.</div></div>
+<div class="tabs" id="tabs"></div>
+<div id="free" style="display:none" class="box" >
+<div class="in"><label>Rs (°)<input id="iRs" inputmode="decimal" placeholder="353"></label><label>Vs (nœuds)<input id="iVs" inputmode="decimal" placeholder="4,5"></label>
+<label>courant vers (°)<input id="iCd" inputmode="decimal" placeholder="335"></label><label>Vc (nœuds)<input id="iVc" inputmode="decimal" placeholder="0,5"></label></div>
+<div style="margin-top:8px"><button id="go" style="width:100%">Calculer</button></div><div class="err" id="err"></div></div>
+<div id="steps"></div>
+<div style="display:flex;gap:8px;margin-top:10px"><button id="nx" style="flex:1">Étape suivante ›</button><button id="all" style="flex:1">Tout afficher</button></div>
+<script>
+const B="#378ADD",R="#E24B4A",A="#BA7517",G="#639922",INK="var(--text-primary)",MU="var(--text-secondary)",LN="var(--border-strong)";
+const $=id=>document.getElementById(id),rad=d=>d*Math.PI/180,dg=r=>r*180/Math.PI;
+const fr=(x,d=2)=>{let s=(+x).toFixed(d);if(s.includes("."))s=s.replace(/0+$/,"").replace(/\.$/,"");if(s==="-0")s="0";return s.replace(".",",").replace("-","−")};
+const pz=s=>{const i=s.split(",")[0];return"0".repeat(Math.max(0,3-i.length))+s};
+const FI=["① a = courant − Rs","② axe = Vc × cos(a) · côté = Vc × sin(a)","③ vitesse dans l'axe = Vs + axe","④ décalage = tan⁻¹(côté ÷ vitesse dans l'axe) → Rf = Rs + décalage","⑤ Vf = √(vitesse dans l'axe² + côté²)"];
+const EX=[
+{n:"Examen 1",rs:99.5,vs:5,cd:340,vc:0.8,dist:5.9,src:"Examen blanc n°1 (Vagnon) · corrigé : 091°, 4,65 nd, 11 h 16"},
+{n:"Examen 2",rs:353,vs:4.5,cd:335,vc:0.5,src:"Exercice Rs 353° (Vagnon) · corrigé : Rf 351°"},
+{n:"Ex A",rs:60,vs:6,cd:180,vc:1},
+{n:"Ex B · a négatif",rs:300,vs:6,cd:255,vc:1},
+{n:"Ex C · Rf < 0",rs:5,vs:6,cd:270,vc:1},
+{n:"Vos données",free:1}];
+const C=[150,125],RR=90;
+const P=(r,t)=>[C[0]+r*Math.sin(rad(t)),C[1]-r*Math.cos(rad(t))];
+const Ln=(a,b,c,w=3,da="")=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${da?`stroke-dasharray="${da}"`:""}/>`;
+const Ar=(a,b,c,w=3.5)=>{const t=Math.atan2(b[1]-a[1],b[0]-a[0]),h=10;return Ln(a,b,c,w)+`<path d="M${b[0].toFixed(1)} ${b[1].toFixed(1)} L${(b[0]-h*Math.cos(t-0.4)).toFixed(1)} ${(b[1]-h*Math.sin(t-0.4)).toFixed(1)} L${(b[0]-h*Math.cos(t+0.4)).toFixed(1)} ${(b[1]-h*Math.sin(t+0.4)).toFixed(1)} Z" fill="${c}"/>`};
+const Tx=(x,y,s,c=MU,an="middle",sz=11)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${sz}" text-anchor="${an}" dominant-baseline="central">${s}</text>`;
+const Arc=(r,t1,sw,col,w=3)=>{if(Math.abs(sw)<0.2)return"";const a=P(r,t1),b=P(r,t1+sw);return`<path d="M${a[0].toFixed(1)} ${a[1].toFixed(1)} A${r} ${r} 0 ${Math.abs(sw)>180?1:0} ${sw>0?1:0} ${b[0].toFixed(1)} ${b[1].toFixed(1)}" fill="none" stroke="${col}" stroke-width="${w}"/>`};
+const rose=()=>`<circle cx="${C[0]}" cy="${C[1]}" r="${RR}" fill="none" stroke="${LN}" stroke-width="1"/>`+[0,90,180,270].map(t=>{const a=P(RR-5,t),b=P(RR+5,t),l=P(RR+16,t);return Ln(a,b,MU,1.5)+Tx(l[0].toFixed(1),l[1].toFixed(1),t===0?"N 0°":t+"°")}).join("");
+let CRS=0;
+const boat=()=>`<g transform="translate(${C[0]} ${C[1]}) rotate(${CRS})"><path d="M0 -34 C13 -18 13 10 10 28 L-10 28 C-13 10 -13 -18 0 -34 Z" fill="#B5D4F4" fill-opacity=".9" stroke="#185FA5" stroke-width="1.5"/><path d="M-6 14 L6 14" stroke="#185FA5" stroke-width="1.2"/><circle cx="0" cy="-22" r="2" fill="#185FA5"/></g>`;
+const svg=s=>`<svg width="100%" viewBox="0 0 300 250" role="img" aria-label="Cercle des angles avec le bateau">${rose()}${boat()}${s}</svg>`;
+function build(e){
+ CRS=e.rs;
+ const a=+(e.cd-e.rs).toFixed(1),ax=+(e.vc*Math.cos(rad(a))).toFixed(2),co=+(e.vc*Math.sin(rad(a))).toFixed(2);
+ const da=+(e.vs+ax).toFixed(2),dec=+dg(Math.atan(co/da)).toFixed(1),rf0=+(e.rs+dec).toFixed(1),rf=+(((rf0%360)+360)%360).toFixed(1),wr=rf0<0||rf0>=360,vf=+Math.hypot(da,co).toFixed(2);
+ const D=`<span>Rs ${fr(e.rs,1)}°</span><span>Vs ${fr(e.vs)} nd</span><span>courant ${fr(e.cd,1)}°</span><span>Vc ${fr(e.vc)} nd</span>`;
+ const ch=(...r)=>`<div class="uh">Toutes les données :</div><div class="chips">${D}${r.map(x=>`<span class="r">${x}</span>`).join("")}</div>`;
+ const lg=(...l)=>`<div class="lg"><span style="--k:#B5D4F4">bateau (l'avant pointe vers Rs ${fr(e.rs,1)}°)</span>${l.map(([c,t])=>`<span style="--k:${c}">${t}</span>`).join("")}</div>`;
+ const L=80,T=P(L,e.cd),pr=L*Math.cos(rad(a)),Ap=P(pr,e.rs);
+ const k=80/Math.max(e.vs,da),tipS=P(e.vs*k,e.rs),tipA=P(Math.max(da*k,0),e.rs);
+ const S=[
+ {f:0,h:"① L'angle a, du cap au courant",y:"Le courant n'agit pas pareil selon qu'il vient de l'avant, de l'arrière ou du côté. Ce qui compte, c'est sa direction <b>par rapport à la route du bateau</b>. On mesure donc l'angle a en partant de la route Rs jusqu'au courant.",u:[["courant",`${fr(e.cd,1)}°`,R],["Rs",`${fr(e.rs,1)}°`,B]],g:"a = courant − Rs",d:ch(),
+  s:svg(Ar(C,P(RR,e.rs),B)+Ar(C,P(RR,e.cd),R)+Arc(50,e.rs,a,A,3.5)),
+  l:lg([B,`Rs ${fr(e.rs,1)}°`],[R,`courant ${fr(e.cd,1)}°`],[A,`a = ${fr(a,1)}°`]),
+  c:`a = ${fr(e.cd,1)} − ${fr(e.rs,1)} = <b>${fr(a,1)}</b>`,k:`${fr(e.cd,1)} − ${fr(e.rs,1)} =`,
+  m:a<0?"Négatif : l'arc orange tourne vers la gauche, le courant est à gauche de la route. On garde le signe.":"Positif : l'arc orange tourne dans le sens des aiguilles d'une montre."},
+ {f:1,h:"② Couper le courant en deux",y:"Le courant pousse le bateau <b>en biais</b>. Une poussée en biais se remplace par deux poussées simples : une <b>dans l'axe</b> du bateau (elle change la vitesse) et une <b>sur le côté</b> (elle change la route). Le cosinus donne la part dans l'axe, le sinus la part sur le côté.",u:[["Vc (vitesse du courant)",`${fr(e.vc)} nd`,R],["a",`${fr(a,1)}°`,A]],g:"axe = Vc × cos(a)<br>côté = Vc × sin(a)",d:ch(`a = ${fr(a,1)}°`),
+  s:svg(Ln(P(RR,e.rs+180),P(RR,e.rs),B,1,"4 3")+Ln(C,Ap,B,6)+Ln(Ap,T,A,6)+Ar(C,T,R,3)),
+  l:lg([R,`courant ${fr(e.vc)} nd`],[B,`axe = ${fr(ax)}`],[A,`côté = ${fr(co)}`]),
+  c:`axe = ${fr(e.vc)} × cos(${fr(a,1)}) = <b>${fr(ax)}</b><br>côté = ${fr(e.vc)} × sin(${fr(a,1)}) = <b>${fr(co)}</b>`,k:`${fr(e.vc)} × cos (${fr(a,1)}) =   puis   ${fr(e.vc)} × sin (${fr(a,1)}) =`,
+  m:`Le pointillé bleu est l'axe du bateau. Axe ${ax<0?"<b>négatif</b> : le courant va vers l'arrière, il <b>freine</b>":ax>0?"<b>positif</b> : le courant va vers l'avant, il <b>pousse</b>":"nul"}. Côté ${co<0?"<b>négatif</b> : il pousse vers <b>bâbord</b>":co>0?"<b>positif</b> : il pousse vers <b>tribord</b>":"nul"}.`},
+ {f:2,h:"③ La vitesse dans l'axe",y:"Dans l'axe, le bateau et la part du courant vont dans la même direction, ou en sens contraire. Leurs vitesses <b>s'additionnent</b> simplement : c'est la vitesse réelle vers l'avant.",u:[["Vs (vitesse du bateau)",`${fr(e.vs)} nd`,B],["axe",fr(ax),B]],g:"vitesse dans l'axe = Vs + axe",d:ch(`a = ${fr(a,1)}°`,`axe ${fr(ax)}`,`côté ${fr(co)}`),
+  s:svg(Ar(C,tipS,B,4)+(Math.abs(ax)>0?Ln(tipS,tipA,ax<0?R:G,8):"")),
+  l:lg([B,`bateau ${fr(e.vs)} nd`],[ax<0?R:G,`${ax<0?"retiré":"ajouté"} : ${fr(Math.abs(ax))}`]),
+  c:`vitesse dans l'axe = ${fr(e.vs)} + ${ax<0?`(${fr(ax)})`:fr(ax)} = <b>${fr(da)}</b>`,k:`${fr(e.vs)} + ${ax<0?`(${fr(ax)})`:fr(ax)} =`,
+  m:"On additionne toujours. Un axe négatif fait reculer le bout de la flèche."},
+ {f:3,h:"④ Le décalage et la route fond",y:"Pendant une heure, le bateau avance de « vitesse dans l'axe » vers l'avant <b>et</b> glisse de « côté » sur le côté. Ces deux déplacements forment un <b>triangle rectangle</b>. L'angle de ce triangle est l'écart entre la route voulue (Rs) et la route réelle (Rf). tan⁻¹ retrouve cet angle à partir des deux côtés, puis on l'ajoute à Rs.",u:[["côté",fr(co),A],["vitesse dans l'axe",fr(da),B],["Rs",`${fr(e.rs,1)}°`,B]],g:"décalage = tan⁻¹(côté ÷ vitesse dans l'axe)<br>Rf = Rs + décalage",d:ch(`côté ${fr(co)}`,`vitesse axe ${fr(da)}`),
+  s:triSvg(da,co,dec,vf,"dec")+svg(Ar(C,P(RR,e.rs),B,3)+Ar(C,P(RR,rf),G,3)+Arc(60,e.rs,dec,A,4)),
+  l:lg([B,`Rs ${fr(e.rs,1)}°`],[G,`Rf ${pz(fr(rf,1))}°`],[A,`décalage ${fr(dec,1)}°`]),
+  c:`décalage = tan⁻¹(${fr(co)} ÷ ${fr(da)}) = <b>${fr(dec,1)}</b><br>Rf = ${fr(e.rs,1)} + ${dec<0?`(${fr(dec,1)})`:fr(dec,1)} = <b>${fr(rf0,1)}</b>${wr?` → ${rf0<0?"+":"−"} 360 = <b>${pz(fr(rf,1))}°</b>`:"°"}`,k:`SECONDE tan ( ${fr(co)} ÷ ${fr(da)} ) =`,
+  m:`${dec<0?"Négatif : la flèche verte part à <b>gauche</b> de la bleue (bâbord), Rf diminue.":dec>0?"Positif : la flèche verte part à <b>droite</b> de la bleue (tribord), Rf augmente.":"Zéro : Rf = Rs."}${Math.abs(dec)<3?" L'angle est petit : les deux flèches sont presque l'une sur l'autre.":""}${wr?" Rf doit rester entre 0 et 360 : on corrige d'un tour.":""}`},
+ {f:4,h:"⑤ La vitesse fond",y:"La vitesse réelle du bateau sur le fond, c'est la <b>longueur du grand côté</b> du même triangle (la flèche verte). Pythagore donne le grand côté à partir des deux petits.",u:[["vitesse dans l'axe",fr(da),B],["côté",fr(co),A]],g:"Vf = √(vitesse dans l'axe² + côté²)",d:ch(`côté ${fr(co)}`,`vitesse axe ${fr(da)}`,`Rf ${pz(fr(rf,1))}°`),
+  s:triSvg(da,co,dec,vf,"vf")+svg(Ar(C,P(e.vs*k,e.rs),B,3)+Ar(C,P(vf*k,rf),G,4)),
+  l:lg([B,`Vs ${fr(e.vs)} nd`],[G,`Vf ${fr(vf)} nd`]),
+  c:`Vf = √(${fr(da)}² + ${fr(Math.abs(co))}²) = <b>${fr(vf)} nœuds</b>`,k:`√( ${fr(da)} x² + ${fr(Math.abs(co))} x² ) =`,
+  m:`Flèche verte ${vf<e.vs?"plus courte":"plus longue"} que la bleue : le courant ${vf<e.vs?"freine":"pousse"}.${co<0?" Tapez le côté <b>sans</b> le signe moins.":""}`}];
+ if(e.dist){const m=e.dist/vf*60,h=600+m,hm=x=>`${Math.floor(x/60)} h ${String(Math.round(x%60)).padStart(2,"0")}`;S.push({f:-1,h:"⑥ L'heure d'arrivée",y:"Le bateau avance réellement à la vitesse fond. Le temps pour parcourir la distance est donc distance ÷ vitesse fond, qu'on ajoute à l'heure de départ.",u:[["distance",`${fr(e.dist,1)} M`,INK],["Vf",`${fr(vf)} nd`,G]],g:"temps = distance ÷ Vf<br>arrivée = départ + temps",d:ch(`Vf ${fr(vf)} nd`,`${fr(e.dist,1)} milles`),s:"",l:"",
+  c:`temps = ${fr(e.dist,1)} ÷ ${fr(vf)} = ${fr(e.dist/vf)} h → ${hm(m)}<br>arrivée = 10 h 00 + ${hm(m)} = <b>${hm(h)}</b>`,k:`${fr(e.dist,1)} ÷ ${fr(vf)} =   puis décimales × 60`,m:""})}
+ return{S,R:`<b>Résultat</b> : Rf = ${pz(fr(rf,1))}° · Vf = ${fr(vf)} nœuds`}}
+
+function triSvg(da,co,dec,vf,hl){
+ const O=[150,232],T=[150,48],sd=co<0?-1:1,H=[150+sd*85,48],c2=co<0?"bâbord":"tribord";
+ const bt=`<g transform="translate(${O[0]} ${O[1]+6})"><path d="M0 -24 C9 -12 9 6 7 18 L-7 18 C-9 6 -9 -12 0 -24 Z" fill="#B5D4F4" stroke="#185FA5" stroke-width="1.2"/></g>`;
+ let s=`<svg width="100%" viewBox="0 0 300 268" role="img" aria-label="Triangle des vitesses">`+bt;
+ s+=Ln(O,T,B,hl==="vf"?4:5)+Ln(T,H,A,5)+Ar(O,H,G,hl==="vf"?6:3.5);
+ s+=`<path d="M${T[0]+sd*12} ${T[1]} L${T[0]+sd*12} ${T[1]+12} L${T[0]} ${T[1]+12}" fill="none" stroke="${MU}" stroke-width="1"/>`;
+ const ang=Math.atan2(85,184)*180/Math.PI,r=70,ex=O[0]+sd*r*Math.sin(rad(ang)),ey=O[1]-r*Math.cos(rad(ang));
+ s+=`<path d="M${O[0]} ${O[1]-r} A${r} ${r} 0 0 ${sd>0?1:0} ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="${A}" stroke-width="${hl==="dec"?4:2.5}"/>`;
+ s+=Tx(O[0]-sd*10,140,`vitesse dans l'axe = ${fr(da)}`,B,sd>0?"end":"start",12);
+ s+=Tx(150+sd*42,30,`côté = ${fr(co)} (${c2})`,A,"middle",12);
+ s+=Tx(O[0]-sd*10,O[1]-62,`décalage = ${fr(dec,1)}°`,A,sd>0?"end":"start",12);
+ s+=Tx(150+sd*58,150,`Vf = ${fr(vf)}`,G,sd>0?"start":"end",13);
+ s+=Tx(O[0]-sd*10,O[1]+16,"bateau",MU,sd>0?"end":"start",11);
+ return s+`</svg><div class="uh" style="text-align:center">Triangle des vitesses en 1 heure · côté agrandi pour être lisible (pas à l'échelle)</div>`;
+}
+let cur=null,shown=0,ex=null;
+function render(){$("fiche").innerHTML=FI.map((x,n)=>`<div class="fi ${cur&&shown>0&&cur.S[shown-1].f===n?"on":""}">${x}</div>`).join("");
+ if(!cur){$("steps").innerHTML="";$("nx").disabled=$("all").disabled=true;return}
+ $("steps").innerHTML=(ex.src?`<div class="mean" style="margin-top:10px">${ex.src}</div>`:"")+cur.S.slice(0,shown).map(s=>`<div class="st"><h3>${s.h}</h3><div class="why"><b>Pourquoi ?</b> ${s.y}</div><div class="uh">On utilise :</div><div class="use">${s.u.map(([n,v,c])=>`<div style="--k:${c}"><small>${n}</small><b>${v}</b></div>`).join("")}</div><div class="fx">${s.g}</div><div class="cal">${s.c}</div><div class="key">Casio : ${s.k}</div>${s.s}${s.l}${s.m?`<div class="mean"><b>Ce que ça veut dire :</b> ${s.m}</div>`:""}${s.d}</div>`).join("")+(shown>=cur.S.length?`<div class="res">${cur.R}</div>`:"");
+ $("nx").disabled=$("all").disabled=shown>=cur.S.length}
+function load(n){[...$("tabs").children].forEach((b,j)=>b.classList.toggle("on",j===n));const e=EX[n];
+ $("free").style.display=e.free?"block":"none";if(e.free){cur=null;shown=0;render();return}run(e)}
+function run(e){ex=e;cur=build(e);shown=1;render()}
+EX.forEach((e,n)=>{const b=document.createElement("button");b.textContent=e.n;b.onclick=()=>load(n);$("tabs").appendChild(b)});
+$("nx").onclick=()=>{if(cur&&shown<cur.S.length){shown++;render()}};$("all").onclick=()=>{if(cur){shown=cur.S.length;render()}};
+const num=id=>{const v=$(id).value.trim().replace(",",".");return v===""?NaN:Number(v)};
+["iRs","iVs","iCd","iVc"].forEach(id=>$(id).addEventListener("input",()=>$("err").textContent=""));
+$("go").onclick=()=>{const rs=num("iRs"),vs=num("iVs"),cd=num("iCd"),vc=num("iVc");
+ if([rs,vs,cd,vc].some(isNaN)){$("err").textContent="Remplissez les 4 cases avec des nombres.";return}
+ if(rs<0||rs>=360||cd<0||cd>=360){$("err").textContent="Les angles doivent être entre 0 et 359,9.";return}
+ if(vs<=0||vc<0||vc>=vs){$("err").textContent="Vs doit être positive et plus grande que Vc.";return}
+ run({rs,vs,cd,vc})};
+load(0);
+</script>
+
+</div></body></html>

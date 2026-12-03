@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QCM météo animé</title>
+<!-- QCM météo animé — v1.0 : barbules, coup de vent sur carte, état de la mer (Douglas). -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un instructeur de voile calme, précis, pour s'entraîner à l'examen
+   IDEA: la carte de vent de l'examen (fond vert-jaune-rouge, barbules) + la mer vue de côté
+   PICTURE: grand panneau animé en tête de chaque question : vent qui souffle ou vagues qui roulent
+   COLOUR: blanc / nuit marine, bleu de mer, orange de signalisation pour l'accent
+   TYPE: Barlow Condensed pour titres et chiffres, Barlow pour le texte
+   LAYOUT: onglets de thème, puis une question à la fois, explication dessous */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1e2d);--ink:light-dark(#10212e,#e8f1f7);--mut:light-dark(#4b6070,#9fb6c6);--line:light-dark(#d5e0e8,#24415a);--card:light-dark(#f3f7fa,#112a3d);--sea:#0f6e8c;--acc:#e8590c;--ok:#1f8a4c;--ko:#c0392b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:18px max(4vw,14px) 40px}
+h1{font:600 clamp(30px,6vw,44px)/1.05 "Barlow Condensed",sans-serif;margin:4px 0 4px;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 14px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.tabs button,.opt,.next{font:500 16px Barlow,sans-serif;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.score{font:600 20px "Barlow Condensed",sans-serif;color:var(--mut);margin:0 0 8px}
+.vis{position:relative;border-radius:14px;overflow:hidden;background:#123}
+.map{height:min(52vw,330px);min-height:220px}
+.map canvas,.map svg{position:absolute;inset:0;width:100%;height:100%}
+.maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.maps .vis{height:min(30vw,190px);min-height:120px}
+.maps .lab{position:absolute;left:8px;top:6px;font:600 22px "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 1px 3px #0008}
+.q{font:600 clamp(20px,3.6vw,26px)/1.2 "Barlow Condensed",sans-serif;margin:14px 0 10px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opt{text-align:left}
+.opt.ok{background:var(--ok);border-color:var(--ok);color:#fff}.opt.ko{background:var(--ko);border-color:var(--ko);color:#fff}
+.exp{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--card);border-left:5px solid var(--sea);border-radius:0 12px 12px 0}
+.exp b.r{color:var(--acc)}
+.next{margin-top:12px;background:var(--acc);border-color:var(--acc);color:#fff}
+details{margin-top:26px;border-top:1px solid var(--line);padding-top:10px}
+summary{font:600 22px "Barlow Condensed",sans-serif;cursor:pointer;min-height:44px;display:flex;align-items:center}
+table{border-collapse:collapse;width:100%;margin:8px 0 18px;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}th{color:var(--mut);font-weight:500}
+.leg{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:6px 0 14px}
+.leg svg{width:70px;height:44px}
+.small{font-size:13px;color:var(--mut)}
+@media(max-width:600px){.opts{grid-template-columns:1fr}.maps .lab{font-size:18px}}
+.back{position:sticky;top:0;z-index:50;display:flex;align-items:center;min-height:44px;padding:calc(env(safe-area-inset-top,0px) + 6px) 16px 6px;background:var(--bg);color:var(--sea);font-weight:700;text-decoration:none;border-bottom:1px solid var(--line)}
+</style></head><body><a class="back" href="./hauturier-divers-examen.html">‹ Retour</a>
+<div class="wrap">
+<h1>Météo marine — QCM animé</h1>
+<p class="sub">Barbules de vent, force Beaufort, avis de coup de vent et état de la mer · version 1.0</p>
+<div class="tabs" role="group" aria-label="Thème">
+<button data-m="barb" aria-pressed="true">Lire une barbule</button>
+<button data-m="gale" aria-pressed="false">Coup de vent ?</button>
+<button data-m="sea" aria-pressed="false">État de la mer</button>
+<button data-m="mix" aria-pressed="false">Mélange examen</button>
+</div>
+<p class="score" id="score">Score : 0 / 0</p>
+<div id="stage"></div>
+<details><summary>Aide-mémoire</summary>
+<h3>Lire une barbule</h3>
+<div class="leg" id="legend"></div>
+<p>La hampe pointe <b>d'où vient le vent</b> ; les barbes sont au bout, côté vent. On additionne : <b>demi-barbe 5 nœuds</b>, <b>barbe 10 nœuds</b>, <b>triangle (fanion) 50 nœuds</b>. Puis on convertit en Beaufort.</p>
+<table><thead><tr><th>Force</th><th>Nœuds</th><th>Nom / avis</th></tr></thead><tbody id="tbf"></tbody></table>
+<h3>État de la mer (échelle de Douglas)</h3>
+<table><thead><tr><th>Degré</th><th>Mer</th><th>Hauteur des vagues</th></tr></thead><tbody id="tdg"></tbody></table>
+<p class="small">Sources : échelle Beaufort et seuils des avis (Météo-France, guide marine) ; échelle de Douglas (Météo-France / Figaro Nautisme).</p>
+</details>
+</div>
+<script>
+{
+const BF=[[0,0,"Calme"],[1,3,"Très légère brise"],[4,6,"Légère brise"],[7,10,"Petite brise"],[11,16,"Jolie brise"],[17,21,"Bonne brise"],[22,27,"Vent frais"],[28,33,"Grand frais — avis de grand frais"],[34,40,"Coup de vent — avis de coup de vent"],[41,47,"Fort coup de vent"],[48,55,"Tempête — avis de tempête"],[56,63,"Violente tempête"],[64,999,"Ouragan"]];
+const DG=[["Calme",0,0],["Ridée",0,0.1],["Belle",0.1,0.5],["Peu agitée",0.5,1.25],["Agitée",1.25,2.5],["Forte",2.5,4],["Très forte",4,6],["Grosse",6,9],["Très grosse",9,14],["Énorme",14,99]];
+const DIRS=[["N",0],["NE",45],["E",90],["SE",135],["S",180],["SW",225],["W",270],["NW",315]];
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $=s=>document.querySelector(s);
+const bft=k=>BF.findIndex(b=>k<=b[1]);
+const fr=x=>String(x).replace(".",",");
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const rng=r=>r[1]>=99?"plus de 14 m":r[1]==0?"0 m":`${fr(r[0])} à ${fr(r[1])} m`;
+function barb(cx,cy,from,kt,L=58,col="#111",w=2.6,k=1){
+ const a=from*Math.PI/180,u=[Math.sin(a),-Math.cos(a)],p=[Math.cos(a),Math.sin(a)];
+ const E=[cx+u[0]*L,cy+u[1]*L];let s=`<line x1="${cx}" y1="${cy}" x2="${E[0]}" y2="${E[1]}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+ let n=kt,pos=0;const at=d=>[E[0]-u[0]*d,E[1]-u[1]*d];
+ const pen=Math.floor(n/50);n%=50;const full=Math.floor(n/10);const half=n%10>=5;
+ for(let i=0;i<pen;i++){const A=at(pos),B=at(pos+9*k),T=[A[0]+p[0]*20*k,A[1]+p[1]*20*k];s+=`<polygon points="${A} ${B} ${T}" fill="${col}"/>`;pos+=11*k}
+ for(let i=0;i<full;i++){const S=at(pos);s+=`<line x1="${S[0]}" y1="${S[1]}" x2="${S[0]+(p[0]*20+u[0]*6)*k}" y2="${S[1]+(p[1]*20+u[1]*6)*k}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;pos+=7*k}
+ if(half){if(pos==0)pos=7*k;const S=at(pos);s+=`<line x1="${S[0]}" y1="${S[1]}" x2="${S[0]+(p[0]*10+u[0]*3)*k}" y2="${S[1]+(p[1]*10+u[1]*3)*k}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`}
+ return s+`<circle cx="${cx}" cy="${cy}" r="3" fill="${col}"/>`;
+}
+function grad(kt){const f=bft(kt);return f<=4?"linear-gradient(160deg,#3fae4a,#c9d93d)":f<=6?"linear-gradient(160deg,#c9d93d,#f0a030)":f<=8?"linear-gradient(160deg,#f07a2a,#c9311f)":"linear-gradient(160deg,#c9311f,#6e0f14)"}
+let anims=[];
+function stopAll(){anims.forEach(f=>f.stop=true);anims=[]}
+function wind(cv,from,kt){
+ const ctx=cv.getContext("2d"),a=(from+180)*Math.PI/180,v=[Math.sin(a),-Math.cos(a)],sp=0.6+kt/12;let P=[],st={};
+ function size(){cv.width=cv.clientWidth*devicePixelRatio;cv.height=cv.clientHeight*devicePixelRatio;P=Array.from({length:70},()=>[Math.random()*cv.width,Math.random()*cv.height,Math.random()])}
+ size();anims.push(st);
+ function f(){if(st.stop)return;ctx.clearRect(0,0,cv.width,cv.height);ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=1.5*devicePixelRatio;
+  for(const q of P){const l=(8+kt*.6)*devicePixelRatio;ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(q[0]-v[0]*l,q[1]-v[1]*l);ctx.stroke();
+   q[0]+=v[0]*sp*devicePixelRatio*(1+q[2]);q[1]+=v[1]*sp*devicePixelRatio*(1+q[2]);
+   if(q[0]<-40||q[0]>cv.width+40||q[1]<-40||q[1]>cv.height+40){q[0]=Math.random()*cv.width;q[1]=Math.random()*cv.height}}
+  if(!RM)requestAnimationFrame(f)}
+ f();
+}
+function sea(cv,h){
+ const ctx=cv.getContext("2d"),st={};anims.push(st);let t=0;
+ function f(){if(st.stop)return;const W=cv.width=cv.clientWidth*devicePixelRatio,H=cv.height=cv.clientHeight*devicePixelRatio,d=devicePixelRatio;
+  const base=H*0.62,ppm=Math.min(26*d,(H*0.5)/Math.max(h,.1)),A=h*ppm/2,wl=Math.max(90*d,h*ppm*7);
+  const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#a9d4ec");sky.addColorStop(1,"#e6f3fa");ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  const y=x=>base+A*Math.sin((x/wl)*2*Math.PI-t);
+  ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W;x+=4*d)ctx.lineTo(x,y(x));ctx.lineTo(W,H);ctx.closePath();
+  const g=ctx.createLinearGradient(0,base-A,0,H);g.addColorStop(0,"#1c7fa3");g.addColorStop(1,"#0a3550");ctx.fillStyle=g;ctx.fill();
+  if(h>=1.25){ctx.strokeStyle="rgba(255,255,255,.8)";ctx.lineWidth=2*d;for(let x=0;x<W;x+=wl){const xc=((t/(2*Math.PI))*wl+wl/4)%wl+x;ctx.beginPath();ctx.moveTo(xc-14*d,y(xc-14*d));ctx.lineTo(xc+6*d,y(xc+6*d));ctx.stroke()}}
+  const bx=W*0.5,bl=7*ppm,by=y(bx),sl=(y(bx+4)-y(bx-4))/8;ctx.save();ctx.translate(bx,by);ctx.rotate(Math.atan(sl));
+  ctx.fillStyle="#f7f7f2";ctx.beginPath();ctx.moveTo(-bl/2,-0.2*ppm);ctx.lineTo(bl/2,-0.9*ppm);ctx.lineTo(bl/2-0.6*ppm,0.5*ppm);ctx.lineTo(-bl/2+0.3*ppm,0.5*ppm);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#2b4a5e";ctx.fillRect(-bl*0.1,-1.6*ppm,bl*0.3,1.2*ppm);ctx.restore();
+  ctx.strokeStyle="#10212e";ctx.fillStyle="#10212e";ctx.lineWidth=2*d;const rx=26*d;ctx.beginPath();ctx.moveTo(rx,base-A);ctx.lineTo(rx,base+A);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(rx-6*d,base-A);ctx.lineTo(rx+6*d,base-A);ctx.moveTo(rx-6*d,base+A);ctx.lineTo(rx+6*d,base+A);ctx.stroke();
+  ctx.font=`600 ${18*d}px "Barlow Condensed",sans-serif`;ctx.fillText(`${fr(h)} m`,rx+10*d,Math.min(base-A-8*d,H*0.2+18*d)<20*d?24*d:base-A-8*d);
+  ctx.font=`500 ${13*d}px Barlow,sans-serif`;ctx.fillText("bateau de 7 m, à la même échelle",W-230*d,H-12*d);
+  t+=0.035+Math.min(h,6)*0.004;if(!RM)requestAnimationFrame(f)}
+ f();
+}
+let mode="barb",ok=0,tot=0;
+function qBarb(){
+ const d=rnd(DIRS),kt=rnd([5,10,15,20,25,30,35,40,45,50,55,60]),f=bft(kt),op=DIRS[(DIRS.indexOf(d)+4)%8][0];
+ const df=f>=2&&f<12?(Math.random()<.5?-1:1):(f<2?1:-1);
+ const c=`Vent de ${d[0]} force ${f}`;
+ const opts=shuf([c,`Vent de ${op} force ${f}`,`Vent de ${d[0]} force ${f+df}`,`Vent de ${op} force ${f+df}`]);
+ const n50=Math.floor(kt/50),n10=Math.floor((kt%50)/10),n5=kt%10>=5?1:0;
+ const parts=[n50?`${n50} triangle (${n50*50} nd)`:"",n10?`${n10} barbe${n10>1?"s":""} (${n10*10} nd)`:"",n5?"1 demi-barbe (5 nd)":""].filter(Boolean).join(" + ");
+ return {vis:`<div class="vis map" style="background:${grad(kt)}"><canvas></canvas><svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid meet">${barb(150,100,d[1],kt,85,"#111",4,1.35)}</svg></div>`,
+  init:v=>wind(v.querySelector("canvas"),d[1],kt),q:"Que signifie ce symbole ?",opts,c,
+  exp:`La hampe pointe vers le <b>${d[0]}</b> : le vent <b>vient du ${d[0]}</b> (les traits blancs montrent où il va). Barbes : ${parts} = <b>${kt} nœuds</b> → <b class="r">force ${f}</b> (${BF[f][0]} à ${BF[f][1]>=999?"+":BF[f][1]} nd, ${BF[f][2].toLowerCase()}). Piège : « ${op} » = lire la direction où va le vent.`};
+}
+const BANDS={6:[25],7:[30],8:[35,40],9:[45],10:[50,55]};
+function qGale(){
+ const tg=rnd([[7,"un grand frais (force 7)"],[8,"un coup de vent (force 8)"],[10,"une tempête (force 10)"]]);
+ const others=shuf(Object.keys(BANDS).map(Number).filter(x=>x!=tg[0])).slice(0,2);
+ const set=shuf([tg[0],...others]),L=["A","B","C"],main=rnd(DIRS)[1];
+ const vis=`<div class="maps">${set.map((f,i)=>{let s="";[[60,55],[150,45],[240,60],[70,145],[160,150],[245,140]].forEach(pt=>{s+=barb(pt[0],pt[1],main+(Math.random()*30-15),rnd(BANDS[f]),36,"#111",2.4)});
+  return `<div class="vis" style="background:${grad(BANDS[f][0])}"><svg viewBox="0 0 300 200" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">${s}</svg><span class="lab">${L[i]}</span></div>`}).join("")}</div>`;
+ const ci=set.indexOf(tg[0]);
+ const desc=f=>{const k=BANDS[f];return `${L[set.indexOf(f)]} : ${k.join(" ou ")} nd → force ${f}`};
+ return {vis,init:()=>{},q:`Laquelle de ces cartes représente ${tg[1]} ?`,opts:L.map(l=>`Carte ${l}`),c:`Carte ${L[ci]}`,
+  exp:`On compte les barbes de chaque carte : ${set.map(desc).join(" · ")}. Grand frais = force 7 (28 à 33 nd) · coup de vent = force 8 (34 à 40 nd) · tempête = force 10 (48 à 55 nd). Un triangle = 50 nd.`};
+}
+function qSea(){
+ const i=1+Math.floor(Math.random()*7),r=DG[i];let h=r[1]+(r[2]-r[1])*(.2+Math.random()*.6);h=h<1?Math.round(h*10)/10:Math.round(h*2)/2;
+ const nb=shuf([i-1,i+1,i+2,i-2].filter(x=>x>=1&&x<=8)).slice(0,3);
+ const vis=`<div class="vis map"><canvas></canvas></div>`;
+ if(Math.random()<.5){
+  const opts=shuf([i,...nb].map(x=>`Mer ${DG[x][0].toLowerCase()}`));
+  return {vis,init:v=>sea(v.querySelector("canvas"),h),q:`Les vagues font environ ${fr(h)} m. Comment s'appelle cet état de la mer ?`,opts,c:`Mer ${r[0].toLowerCase()}`,
+   exp:`${fr(h)} m est entre ${rng([r[1],r[2]])} : <b class="r">mer ${r[0].toLowerCase()}</b> (degré ${i} de Douglas). Repères : peu agitée jusqu'à 1,25 m · agitée jusqu'à 2,5 m · forte jusqu'à 4 m · très forte jusqu'à 6 m.`};
+ }
+ const opts=shuf([i,...nb].map(x=>rng([DG[x][1],DG[x][2]])));
+ return {vis,init:v=>sea(v.querySelector("canvas"),h),q:`Le bulletin annonce une « mer ${r[0].toLowerCase()} ». Quelle est la hauteur des vagues ?`,opts,c:rng([r[1],r[2]]),
+  exp:`Mer ${r[0].toLowerCase()} = degré ${i} de Douglas : <b class="r">${rng([r[1],r[2]])}</b>. Le dessin montre ${fr(h)} m, avec un bateau de 7 m pour comparer.`};
+}
+function render(){
+ stopAll();const g=mode=="mix"?rnd([qBarb,qBarb,qGale,qSea]):{barb:qBarb,gale:qGale,sea:qSea}[mode];const Q=g();
+ const st=$("#stage");st.innerHTML=Q.vis+`<p class="q">${Q.q}</p><div class="opts">${Q.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join("")}</div><div id="after"></div>`;
+ Q.init(st);
+ st.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{
+  if(st.dataset.done=="1")return;st.dataset.done="1";tot++;const good=b.textContent==Q.c;if(good)ok++;
+  st.querySelectorAll(".opt").forEach(x=>{if(x.textContent==Q.c)x.classList.add("ok");else if(x==b)x.classList.add("ko")});
+  $("#score").textContent=`Score : ${ok} / ${tot}`;
+  $("#after").innerHTML=`<div class="exp"><b>${good?"Exact !":"Pas tout à fait."}</b> ${Q.exp}</div><button class="next">Question suivante</button>`;
+  $("#after .next").addEventListener("click",()=>{st.dataset.done="0";render()});
+ }));
+}
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.m;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-pressed",x==b));$("#stage").dataset.done="0";render()}));
+$("#legend").innerHTML=[[5,"demi-barbe = 5 nd"],[10,"barbe = 10 nd"],[15,"15 nd"],[50,"triangle = 50 nd"]].map(x=>`<span><svg viewBox="0 0 80 44">${barb(70,30,270,x[0],58,"currentColor",2.2)}</svg> ${x[1]}</span>`).join("");
+$("#tbf").innerHTML=BF.map((b,i)=>`<tr><td>${i}</td><td>${i==0?"moins de 1":b[1]>=999?"64 et plus":b[0]+" à "+b[1]}</td><td>${b[2]}</td></tr>`).join("");
+$("#tdg").innerHTML=DG.map((d,i)=>`<tr><td>${i}</td><td>${d[0]}</td><td>${rng([d[1],d[2]])}</td></tr>`).join("");
+render();
+}
+</script></body></html>
